@@ -24,11 +24,11 @@
 |--------|-------|
 | `function test*` declarations in `.t.sol` (non-integration) | 535 |
 | `function test*` in integration tests | 15 |
-| Hardhat tests passing | 797 |
-| Hardhat tests failing | 6 |
+| Hardhat tests passing | 840 |
+| Hardhat tests failing | 0 |
 | Tests commented out (UnsupportedCheatcode) | 3 |
 
-**Note:** Hardhat's passing count (797) exceeds the raw `function test*` grep count (535 non-integration) because Hardhat also counts fuzz test runs and parameterized test variants. The 6 failures break down as: 4 integration tests (missing `FOUNDRY_RPC_URL`), 2 `vm.getCode` artifact path failures (affecting 29 test functions total — setUp fails so all tests in those contracts fail, but Hardhat reports 1 failure per contract).
+**Note:** Hardhat's passing count (840) exceeds the raw `function test*` grep count (550 total) because Hardhat also counts fuzz test runs and parameterized test variants. All tests pass when `FOUNDRY_RPC_URL` is set (required for integration tests).
 
 ## 2. Feature Parity
 
