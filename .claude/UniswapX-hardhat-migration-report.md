@@ -10,12 +10,12 @@
 
 ### Blockers
 
-- 🚩 `vm.getCode` filesystem artifact loading — 29 tests failing across 2 contracts; Hardhat doesn't support loading pre-compiled artifacts from the filesystem
 - 🚩 `vm.startBroadcast()` unsupported — 3 deploy test functions commented out
 
 ### Notable gaps (non-blocking, medium+ impact)
 
 - 🚩 No `no_match_path` config equivalent — integration tests (15 functions) run and fail without `FOUNDRY_RPC_URL`
+- 🟡 `vm.getCode` filesystem artifact loading — Hardhat doesn't support loading pre-compiled artifacts from disk. Workaround: added calibur sources to Hardhat's `sources` path so they compile as part of the project. This required per-file `viaIR` overrides (via `globSync` in `hardhat.config.ts`) since calibur needs `viaIR` but enabling it globally causes stack-too-deep in test contracts.
 - 🟡 Inline `forge-config:` directives silently ignored — 18 instances across 6 test files
 
 ## 1. Test Count Comparison
@@ -36,7 +36,7 @@
 
 | Feature | Parity | Impact | Workaround / Notes |
 |---------|--------|--------|-------------------|
-| `vm.getCode` (filesystem artifact loading) | 🚩 **Gap** | **High** — 29 tests failing across 2 contracts; CaliburEntry delegation tests untested | Hardhat/EDR's `vm.getCode` doesn't support loading artifacts directly from the filesystem (e.g., `vm.getCode("lib/calibur/out/CaliburEntry.sol/CaliburEntry.json")`). This is an interesting edge case: the contract lives in a git submodule (`lib/calibur/`) with its own compilation settings (`via_ir = true`), so it must be pre-compiled separately by Forge and loaded as a raw artifact. Hardhat only resolves `vm.getCode` against its own compilation artifacts, which don't include submodule-compiled contracts. No tracking issue found — consider filing one. |
+| `vm.getCode` (filesystem artifact loading) | 🟡 **Workaround** | **Medium** — calibur sources added to Hardhat's `sources` path with per-file `viaIR` overrides | Hardhat's `vm.getCode` only resolves against its own compilation artifacts, not pre-compiled JSON from disk. Workaround: added `lib/calibur/src` to `paths.sources` and used `globSync` in `hardhat.config.ts` to generate per-file overrides enabling `viaIR` only for calibur files (required by calibur but causes stack-too-deep in test contracts if enabled globally). |
 | `vm.startBroadcast()` | 🚩 **Gap** | **Medium** — 3 deploy script test functions commented out; deploy workflow untested | No tracking issue found — consider filing one |
 | `no_match_path` / test path filtering in config | 🚩 **Gap** | **Medium** — integration tests (15 functions) run unnecessarily and fail without RPC URL | Use CLI filtering: `npx hardhat test solidity --match-path "!**/integration/**"` |
 | Inline test config (`forge-config:`) | 🟡 **Partial** | **Low** — 18 instances across 6 files silently ignored; `allow_internal_expect_revert` set globally as workaround, `isolate` directives have no effect | [#7355](https://github.com/NomicFoundation/hardhat/issues/7355) |
@@ -106,6 +106,5 @@ No tracking issue found for `vm.startBroadcast()` support — consider filing on
 
 ## 4. Next Steps
 
-1. **File upstream issue for `vm.getCode` filesystem artifact loading** — 29 tests blocked; Hardhat's `vm.getCode` only resolves against its own compilation artifacts and can't load pre-compiled JSON artifacts from disk. This is particularly relevant for submodule projects (like `lib/calibur/`) that require different compiler settings and are compiled separately.
-2. **File upstream issue for `vm.startBroadcast()` support** — 3 deploy tests commented out; blocks deploy script testing workflow.
+1. **File upstream issue for `vm.startBroadcast()` support** — 3 deploy tests commented out; blocks deploy script testing workflow.
 3. **Add integration test CLI filtering** — use `npx hardhat test solidity --match-path "!**/integration/**"` to exclude integration tests that require `FOUNDRY_RPC_URL`. Alternatively, set `FOUNDRY_RPC_URL` in the test environment.
