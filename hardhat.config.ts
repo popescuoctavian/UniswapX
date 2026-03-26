@@ -1,4 +1,9 @@
 import { defineConfig } from "hardhat/config";
+import { globSync } from "fs";
+import { join, relative, dirname } from "path";
+import { fileURLToPath } from "url";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const baseCompilerSettings = {
   optimizer: {
@@ -7,6 +12,18 @@ const baseCompilerSettings = {
   },
 };
 
+// calibur requires viaIR to compile; generate per-file overrides since
+// enabling viaIR globally causes "stack too deep" in test contracts.
+const caliburSettings = { ...baseCompilerSettings, viaIR: true };
+const caliburOverrides = Object.fromEntries(
+  globSync(join(__dirname, "lib/calibur/src/**/*.sol")).map((abs: string) => {
+    const rel = relative(__dirname, abs);
+    // CaliburEntry.sol requires exact solc 0.8.29
+    const version = rel.endsWith("CaliburEntry.sol") ? "0.8.29" : "0.8.30";
+    return [rel, { version: version as "0.8.29" | "0.8.30", settings: caliburSettings }];
+  })
+);
+
 export default defineConfig({
   solidity: {
     profiles: {
@@ -14,9 +31,14 @@ export default defineConfig({
         compilers: [
           {
             version: "0.8.30",
-            settings: baseCompilerSettings,
+            settings:baseCompilerSettings,
           },
+          {
+            version: "0.8.29",
+            settings: baseCompilerSettings,
+          }
         ],
+        overrides: caliburOverrides,
       },
       lite: {
         compilers: [
@@ -40,7 +62,7 @@ export default defineConfig({
   },
 
   paths: {
-    sources: "./src",
+    sources: ["./src", "./lib/calibur/src"],
     tests: "./test",
   },
 
