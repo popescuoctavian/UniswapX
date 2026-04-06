@@ -1,7 +1,7 @@
 # UniswapX — Hardhat 3 Migration Report
 
-**Hardhat version installed:** `^3.2.0`
-**Migration date:** 2026-03-24
+**Hardhat version installed:** `^3.3.0`
+**Migration date:** 2026-04-06
 **Foundry analysis:** [Foundry analysis](UniswapX-foundry-migration-analysis.md)
 
 ---
@@ -10,25 +10,25 @@
 
 ### Blockers
 
-- 🚩 `vm.startBroadcast()` unsupported — 3 deploy test functions commented out
+- 🚩 `Deployment scripting` — `vm.startBroadcast()` unsupported; 3 deploy test functions commented out
 
 ### Notable gaps (non-blocking, medium+ impact)
 
-- 🚩 No `no_match_path` config equivalent — integration tests (15 functions) run and fail without `FOUNDRY_RPC_URL`
-- 🟡 `vm.getCode` filesystem artifact loading — Hardhat doesn't support loading pre-compiled artifacts from disk. Workaround: added calibur sources to Hardhat's `sources` path so they compile as part of the project. This required per-file `viaIR` overrides (via `globSync` in `hardhat.config.ts`) since calibur needs `viaIR` but enabling it globally causes stack-too-deep in test contracts.
-- 🟡 `forge-config: default.isolate` directive not supported — 4 instances in `DCALibGasTest.t.sol` plus `lib/` submodule tests
+- 🚩 `Test path filtering` — no `no_match_path` config equivalent; integration tests require `FOUNDRY_RPC_URL` env var
+- 🟡 `vm.getCode` filesystem artifact loading — workaround applied (calibur sources added to Hardhat compilation with per-file `viaIR` overrides)
+- 🟡 `Inline test config` — `forge-config: default.isolate` not supported inline (HHE807 error in 3.3.0); 4 instances neutralized
 
 ## 1. Test Count Comparison
 
 | Metric | Count |
 |--------|-------|
-| `function test*` declarations in `.t.sol` (non-integration) | 535 |
+| `function test*` declarations in `.t.sol` (non-integration) | 648 |
 | `function test*` in integration tests | 15 |
-| Hardhat tests passing | 840 |
+| Hardhat tests passing (with `FOUNDRY_RPC_URL` set) | 840 |
 | Hardhat tests failing | 0 |
 | Tests commented out (UnsupportedCheatcode) | 3 |
 
-**Note:** Hardhat's passing count (840) exceeds the raw `function test*` grep count (550 total) because Hardhat also counts fuzz test runs and parameterized test variants. All tests pass when `FOUNDRY_RPC_URL` is set (required for integration tests).
+**Note:** Hardhat's passing count (840) exceeds the raw `function test*` grep count (663 total) because Hardhat counts fuzz test runs and parameterized test variants. All 840 tests pass when `FOUNDRY_RPC_URL` is set. Without it, 4 integration tests fail with `vm.envString: environment variable "FOUNDRY_RPC_URL" not found`.
 
 ## 2. Feature Parity
 
@@ -36,20 +36,20 @@
 
 | Feature | Parity | Impact | Workaround / Notes |
 |---------|--------|--------|-------------------|
-| `vm.getCode` (filesystem artifact loading) | 🟡 **Workaround** | **Medium** — calibur sources added to Hardhat's `sources` path with per-file `viaIR` overrides | Hardhat's `vm.getCode` only resolves against its own compilation artifacts, not pre-compiled JSON from disk. Workaround: added `lib/calibur/src` to `paths.sources` and used `globSync` in `hardhat.config.ts` to generate per-file overrides enabling `viaIR` only for calibur files (required by calibur but causes stack-too-deep in test contracts if enabled globally). |
-| `vm.startBroadcast()` | 🚩 **Gap** | **Medium** — 3 deploy script test functions commented out; deploy workflow untested | No tracking issue found — consider filing one |
-| `no_match_path` / test path filtering in config | 🚩 **Gap** | **Medium** — integration tests (15 functions) run unnecessarily and fail without RPC URL | Use CLI filtering: `npx hardhat test solidity --match-path "!**/integration/**"` |
-| Inline test config — `isolate` directive | 🟡 **Partial** | **Low** — `forge-config: default.isolate` not supported; 4 instances in `DCALibGasTest.t.sol` silently ignored | Other inline directives (`allow_internal_expect_revert`, `fuzz.runs`) now work natively |
+| `Deployment scripting` | 🚩 **Gap** | **Medium** — 3 deploy script test functions commented out; deploy workflow untested | `vm.startBroadcast()` not supported by Hardhat/EDR. No tracking issue found — consider filing one |
+| `Test path filtering` | 🚩 **Gap** | **Medium** — integration tests (15 functions) run by default and fail without `FOUNDRY_RPC_URL` | Use CLI filtering: `npx hardhat test solidity --match-path "!**/integration/**"`, or set `FOUNDRY_RPC_URL` |
+| `vm.getCode` (filesystem artifact loading) | 🟡 **Partial** | **Medium** — calibur sources added to Hardhat's `sources` path with per-file `viaIR` overrides | Hardhat's `vm.getCode` only resolves against its own compilation artifacts, not pre-compiled JSON from disk. [Local bug report](bugs/vm-getCode-artifact-path.md) (not yet filed upstream). Workaround: added `lib/calibur/src` to `paths.sources` with `globSync`-generated per-file overrides enabling `viaIR` for calibur files |
+| `Inline test config` | 🟡 **Partial** | **Low** — `forge-config: default.isolate` causes HHE807 error; 4 instances in `DCALibGasTest.t.sol` neutralized | `allow_internal_expect_revert` and `fuzz.runs` work natively. `isolate` not supported inline — see [edr#1349](https://github.com/NomicFoundation/edr/issues/1349). Workaround: changed `///` to `// HARDHAT-COMPAT:` prefix to prevent Hardhat parsing |
+| `Fuzz/invariant profile overrides` | 🟡 **Partial** | **Low** — Foundry's `[profile.integration]` only controls test path filtering, not compiler/fuzz settings | Build profiles only cover compiler settings; test settings (`match_path`, `no_match_path`) have no config equivalent |
 
 ### Full parity
 
 These features work equivalently in Hardhat 3:
 
-- Solidity compilation (`forge build` → `npx hardhat compile`) — 63 source + 88 test files
-- forge-std cheatcodes (`vm.*`) — general (vm.prank, vm.deal, vm.warp, vm.expectRevert, vm.addr, vm.sign, vm.label, vm.etch, vm.envString, etc.)
+- Solidity compilation (`forge build` → `npx hardhat compile`)
+- forge-std cheatcodes (`vm.*`) — general (vm.prank, vm.deal, vm.warp, vm.expectRevert, vm.addr, vm.sign, vm.label, vm.etch, vm.envString, vm.snapshotGasLastCall, etc.)
 - Gas snapshots (`forge-gas-snapshot`) — `.gas-snapshot` generated
 - Fuzz testing — runs and configuration
-- Inline `forge-config:` directives — `allow_internal_expect_revert`, `fuzz.runs` (only `isolate` unsupported)
 - FFI support (`ffi = true`)
 - File system permissions (`fsPermissions`)
 - Build profiles (`[profile.default]`, `[profile.lite]`)
@@ -60,12 +60,15 @@ These features work equivalently in Hardhat 3:
 
 - Invariant testing — no invariant tests in the project
 - Etherscan verification — no `[etherscan]` section in `foundry.toml`
-- Deployment scripts (`forge script` / `.s.sol`) — scripts exist but Hardhat 3 doesn't support `vm.startBroadcast()`
+- `Code coverage` — no `forge coverage` script; Hardhat 3 has built-in `--coverage` support
+- `Gas reports` — no `gas_reports` config in `foundry.toml`
+- `ABI binding generation` — not used
+- `Built-in formatter` — no `[fmt]` section in `foundry.toml`
 
 ## 3. Workarounds Applied
 
 ### Remappings additions
-Added the following remappings to `remappings.txt` to resolve imports from nested submodules (calibur, Tribunal, webauthn-sol):
+Added 7 remappings to `remappings.txt` to resolve imports from nested submodules (calibur, Tribunal, webauthn-sol):
 
 ```
 @openzeppelin/contracts/=lib/calibur/lib/openzeppelin-contracts/contracts/
@@ -82,12 +85,18 @@ webauthn-sol/=lib/calibur/lib/webauthn-sol/
 **`@openzeppelin/contracts/` resolution:** Pointed to calibur's OZ copy (`lib/calibur/lib/openzeppelin-contracts/`) which is a newer version containing all contracts needed by both the project (SignatureChecker, IERC1271) and calibur (P256, MessageHashUtils). The project's own OZ copy at `lib/openzeppelin-contracts/` lacks newer contracts like P256.
 
 ### Absolute import conversion
-Converted 5 files from absolute imports (`src/...`, `lib/...`) to relative imports:
+Converted 5 files from absolute imports (`src/...`, `lib/...`) to relative imports, plus added `src/=src/` remapping:
 - `src/v4/hooks/dca/DCAHook.sol` — `lib/openzeppelin-contracts/...` → remapping-based import
 - `test/v4/hooks/dca/FFISignDCAIntent.sol` — `src/...` → `../../../../src/...`
 - `test/v4/hooks/dca/DCALib_EIP712Compliance.t.sol` — `src/...` → `../../../../src/...`
 - `test/v4/hooks/dca/DCALibTest.t.sol` — `src/...` → `../../../../src/...`
 - `test/v4/hooks/dca/DCALibGasTest.t.sol` — `src/...` → `../../../../src/...`
+
+### viaIR per-file compilation for calibur
+CaliburEntry.sol and other calibur sources require `viaIR = true`, but enabling it globally causes stack-too-deep errors in test contracts. Workaround: added `lib/calibur/src` to `paths.sources` and used `globSync` in `hardhat.config.ts` to generate per-file overrides enabling `viaIR` only for calibur files. CaliburEntry.sol is pinned to solc `0.8.29`; all other calibur files use `0.8.30`.
+
+### Inline isolate directives neutralized
+Changed 4 `/// forge-config: default.isolate = true` directives in `test/v4/hooks/dca/DCALibGasTest.t.sol` to `// HARDHAT-COMPAT: forge-config: default.isolate = true (not supported inline by Hardhat 3, see edr#1349)`. This prevents Hardhat from parsing them as inline config (which causes HHE807 error in 3.3.0) while preserving the intent as documentation. Note: this changes the `///` NatSpec prefix to a `//` regular comment, so Forge also no longer parses these as inline config.
 
 ### 3b. UnsupportedCheatcode errors
 
@@ -103,5 +112,6 @@ No tracking issue found for `vm.startBroadcast()` support — consider filing on
 
 ## 4. Next Steps
 
-1. **File upstream issue for `vm.startBroadcast()` support** — 3 deploy tests commented out; blocks deploy script testing workflow.
-3. **Add integration test CLI filtering** — use `npx hardhat test solidity --match-path "!**/integration/**"` to exclude integration tests that require `FOUNDRY_RPC_URL`. Alternatively, set `FOUNDRY_RPC_URL` in the test environment.
+1. **File upstream issue for `vm.startBroadcast()` support** — 3 deploy tests commented out; blocks deploy script testing workflow. Consider filing on [NomicFoundation/hardhat](https://github.com/NomicFoundation/hardhat/issues) or [NomicFoundation/edr](https://github.com/NomicFoundation/edr/issues).
+2. **Add integration test CLI filtering** — use `npx hardhat test solidity --match-path "!**/integration/**"` to exclude integration tests when `FOUNDRY_RPC_URL` is not set.
+3. **File upstream issue for `vm.getCode` filesystem artifact loading** — [local bug report](bugs/vm-getCode-artifact-path.md) documents the limitation; workaround is applied but adds complexity to the config.

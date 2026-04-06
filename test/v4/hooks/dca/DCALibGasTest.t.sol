@@ -51,7 +51,7 @@ contract DCALibGasTest is Test {
             });
     }
 
-    /// forge-config: default.isolate = true
+    // HARDHAT-COMPAT: forge-config: default.isolate = true (not supported inline by Hardhat 3, see edr#1349)
     /// @notice Gas benchmark: EOA signature validation (ECDSA path)
     function testGas_isValidSignature_EOA() public {
         bytes32 domainSeparator = _domainSeparator();
@@ -69,7 +69,7 @@ contract DCALibGasTest is Test {
         require(isValid, "EOA signature should be valid");
     }
 
-    /// forge-config: default.isolate = true
+    // HARDHAT-COMPAT: forge-config: default.isolate = true (not supported inline by Hardhat 3, see edr#1349)
     /// @notice Gas benchmark: Smart contract wallet signature validation (EIP-1271 path)
     function testGas_isValidSignature_ERC1271() public {
         bytes32 domainSeparator = _domainSeparator();
@@ -93,7 +93,7 @@ contract DCALibGasTest is Test {
         require(isValid, "ERC1271 signature should be valid");
     }
 
-    /// forge-config: default.isolate = true
+    // HARDHAT-COMPAT: forge-config: default.isolate = true (not supported inline by Hardhat 3, see edr#1349)
     /// @notice Gas benchmark: Invalid EOA signature
     function testGas_isValidSignature_EOA_Invalid() public {
         bytes32 domainSeparator = _domainSeparator();
@@ -112,7 +112,7 @@ contract DCALibGasTest is Test {
         require(!isValid, "Invalid EOA signature should fail");
     }
 
-    /// forge-config: default.isolate = true
+    // HARDHAT-COMPAT: forge-config: default.isolate = true (not supported inline by Hardhat 3, see edr#1349)
     /// @notice Gas benchmark: Invalid ERC1271 signature
     function testGas_isValidSignature_ERC1271_Invalid() public {
         bytes32 domainSeparator = _domainSeparator();
