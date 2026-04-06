@@ -18,7 +18,7 @@ contract DelegationHandler is Test {
 
     // Override to use the correct path for vm.getCode when running from parent project
     function setUpDelegation() public {
-        calibur = ICalibur(create2(vm.getCode("lib/calibur/out/CaliburEntry.sol/CaliburEntry.json"), bytes32(0)));
+        calibur = ICalibur(create2(vm.getCode("CaliburEntry.sol"), bytes32(0)));
         _delegate(signer, address(calibur));
         signerAccount = ICalibur(signer);
 

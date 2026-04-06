@@ -9,7 +9,7 @@ import {DCALib} from "./DCALib.sol";
 import {IPermit2} from "permit2/src/interfaces/IPermit2.sol";
 import {IReactor} from "../../interfaces/IReactor.sol";
 import {Permit2Lib} from "../../lib/Permit2Lib.sol";
-import {Math} from "lib/openzeppelin-contracts/contracts/utils/math/Math.sol";
+import {Math} from "openzeppelin-contracts/utils/math/Math.sol";
 import {TokenTransferLib} from "../../lib/TokenTransferLib.sol";
 
 /// @title DCAHook
