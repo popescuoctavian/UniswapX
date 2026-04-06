@@ -3,6 +3,6 @@
   "version": "1.0.0",
   "type": "module",
   "devDependencies": {
-    "hardhat": "^3.2.0"
+    "hardhat": "^3.3.0"
   }
 }

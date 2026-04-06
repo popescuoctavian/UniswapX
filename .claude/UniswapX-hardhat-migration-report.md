@@ -16,7 +16,7 @@
 
 - 🚩 No `no_match_path` config equivalent — integration tests (15 functions) run and fail without `FOUNDRY_RPC_URL`
 - 🟡 `vm.getCode` filesystem artifact loading — Hardhat doesn't support loading pre-compiled artifacts from disk. Workaround: added calibur sources to Hardhat's `sources` path so they compile as part of the project. This required per-file `viaIR` overrides (via `globSync` in `hardhat.config.ts`) since calibur needs `viaIR` but enabling it globally causes stack-too-deep in test contracts.
-- 🟡 Inline `forge-config:` directives silently ignored — 18 instances across 6 test files
+- 🟡 `forge-config: default.isolate` directive not supported — 4 instances in `DCALibGasTest.t.sol` plus `lib/` submodule tests
 
 ## 1. Test Count Comparison
 
@@ -39,8 +39,7 @@
 | `vm.getCode` (filesystem artifact loading) | 🟡 **Workaround** | **Medium** — calibur sources added to Hardhat's `sources` path with per-file `viaIR` overrides | Hardhat's `vm.getCode` only resolves against its own compilation artifacts, not pre-compiled JSON from disk. Workaround: added `lib/calibur/src` to `paths.sources` and used `globSync` in `hardhat.config.ts` to generate per-file overrides enabling `viaIR` only for calibur files (required by calibur but causes stack-too-deep in test contracts if enabled globally). |
 | `vm.startBroadcast()` | 🚩 **Gap** | **Medium** — 3 deploy script test functions commented out; deploy workflow untested | No tracking issue found — consider filing one |
 | `no_match_path` / test path filtering in config | 🚩 **Gap** | **Medium** — integration tests (15 functions) run unnecessarily and fail without RPC URL | Use CLI filtering: `npx hardhat test solidity --match-path "!**/integration/**"` |
-| Inline test config (`forge-config:`) | 🟡 **Partial** | **Low** — 18 instances across 6 files silently ignored; `allow_internal_expect_revert` set globally as workaround, `isolate` directives have no effect | [#7355](https://github.com/NomicFoundation/hardhat/issues/7355) |
-| Gas snapshots (`forge-gas-snapshot`) | 🚩 **Gap** | **Low** — only used by nested submodules (permit2), not by project tests directly | [#7769](https://github.com/NomicFoundation/hardhat/issues/7769) |
+| Inline test config — `isolate` directive | 🟡 **Partial** | **Low** — `forge-config: default.isolate` not supported; 4 instances in `DCALibGasTest.t.sol` silently ignored | Other inline directives (`allow_internal_expect_revert`, `fuzz.runs`) now work natively |
 
 ### Full parity
 
@@ -48,8 +47,9 @@ These features work equivalently in Hardhat 3:
 
 - Solidity compilation (`forge build` → `npx hardhat compile`) — 63 source + 88 test files
 - forge-std cheatcodes (`vm.*`) — general (vm.prank, vm.deal, vm.warp, vm.expectRevert, vm.addr, vm.sign, vm.label, vm.etch, vm.envString, etc.)
+- Gas snapshots (`forge-gas-snapshot`) — `.gas-snapshot` generated
 - Fuzz testing — runs and configuration
-- `allowInternalExpectRevert` — global config equivalent
+- Inline `forge-config:` directives — `allow_internal_expect_revert`, `fuzz.runs` (only `isolate` unsupported)
 - FFI support (`ffi = true`)
 - File system permissions (`fsPermissions`)
 - Build profiles (`[profile.default]`, `[profile.lite]`)
@@ -88,9 +88,6 @@ Converted 5 files from absolute imports (`src/...`, `lib/...`) to relative impor
 - `test/v4/hooks/dca/DCALib_EIP712Compliance.t.sol` — `src/...` → `../../../../src/...`
 - `test/v4/hooks/dca/DCALibTest.t.sol` — `src/...` → `../../../../src/...`
 - `test/v4/hooks/dca/DCALibGasTest.t.sol` — `src/...` → `../../../../src/...`
-
-### Global `allowInternalExpectRevert`
-Set `test.solidity.allowInternalExpectRevert: true` globally in `hardhat.config.ts` because Hardhat 3 doesn't support inline `forge-config:` directives. This covers the 12 test functions in 5 files that use `/// forge-config: default.allow_internal_expect_revert = true`.
 
 ### 3b. UnsupportedCheatcode errors
 

@@ -20,8 +20,11 @@ const caliburOverrides = Object.fromEntries(
     const rel = relative(__dirname, abs);
     // CaliburEntry.sol requires exact solc 0.8.29
     const version = rel.endsWith("CaliburEntry.sol") ? "0.8.29" : "0.8.30";
-    return [rel, { version: version as "0.8.29" | "0.8.30", settings: caliburSettings }];
-  })
+    return [
+      rel,
+      { version: version as "0.8.29" | "0.8.30", settings: caliburSettings },
+    ];
+  }),
 );
 
 export default defineConfig({
@@ -31,12 +34,12 @@ export default defineConfig({
         compilers: [
           {
             version: "0.8.30",
-            settings:baseCompilerSettings,
+            settings: baseCompilerSettings,
           },
           {
             version: "0.8.29",
             settings: baseCompilerSettings,
-          }
+          },
         ],
         overrides: caliburOverrides,
       },
@@ -69,8 +72,6 @@ export default defineConfig({
   test: {
     solidity: {
       ffi: true,
-      // ! Used as default to support tests that add use it as an inline-config
-      allowInternalExpectRevert: true,
       fsPermissions: {
         dangerouslyReadWriteDirectory: ["./out", "./lib/calibur/out/"],
       },
